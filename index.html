@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة أبطال الوقت</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6C5CE7;
+            --secondary: #00CEC9;
+            --accent: #FD79A8;
+            --bg: #DFE6E9;
+            --clock-face: #ffffff;
+            --text: #2D3436;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: linear-gradient(135deg, #74b9ff 0%, #a29bfe 100%);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 2rem;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            width: 90%;
+            max-width: 450px;
+            position: relative;
+            backdrop-filter: blur(10px);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+
+        /* تصميم الساعة */
+        .clock {
+            width: 250px;
+            height: 250px;
+            background: var(--clock-face);
+            border-radius: 50%;
+            border: 8px solid var(--text);
+            position: relative;
+            margin: 20px auto;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1), 0 10px 15px rgba(0,0,0,0.1);
+        }
+
+        .clock-center {
+            width: 16px;
+            height: 16px;
+            background: var(--text);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+
+        .number {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--text);
+            padding-top: 10px;
+        }
+
+        /* العقارب */
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            border-radius: 10px;
+            transition: transform 0.5s cubic-bezier(0.4, 2.08, 0.55, 0.44);
+            z-index: 5;
+        }
+
+        .hour-hand {
+            width: 8px;
+            height: 70px;
+            background: var(--primary); /* لون عقرب الساعات */
+            transform: translateX(-50%) rotate(0deg);
+        }
+
+        .min-hand {
+            width: 5px;
+            height: 95px;
+            background: var(--accent); /* لون عقرب الدقائق */
+            transform: translateX(-50%) rotate(0deg);
+        }
+
+        /* أزرار الخيارات */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            background: white;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Tajawal', sans-serif;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-3px);
+        }
+
+        .btn.correct {
+            background: #00b894;
+            border-color: #00b894;
+            color: white;
+            animation: pulse 0.5s;
+        }
+
+        .btn.wrong {
+            background: #d63031;
+            border-color: #d63031;
+            color: white;
+            animation: shake 0.4s;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            background: #eee;
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* Confetti Canvas */
+        #confetti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        .feedback-text {
+            height: 30px;
+            margin-top: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti"></canvas>
+
+    <div class="container">
+        <div class="score-board">
+            <span>⭐ النجوم: <span id="score">0</span></span>
+            <span>المستوى: <span id="level">1</span></span>
+        </div>
+
+        <h1>كم الساعة الآن؟</h1>
+        
+        <div class="clock">
+            <div class="clock-center"></div>
+            <div class="hand hour-hand" id="hourHand"></div>
+            <div class="hand min-hand" id="minHand"></div>
+        </div>
+
+        <div class="feedback-text" id="feedback">اختر الإجابة الصحيحة</div>
+
+        <div class="options-grid" id="options">
+            </div>
+    </div>
+
+    <script>
+        // المتغيرات الأساسية
+        let score = 0;
+        let level = 1;
+        let currentHour = 0;
+        let currentMinute = 0;
+        const synth = window.speechSynthesis;
+
+        // إعداد أرقام الساعة
+        const clockFace = document.querySelector('.clock');
+        for (let i = 1; i <= 12; i++) {
+            const num = document.createElement('div');
+            num.className = 'number';
+            num.innerText = i;
+            num.style.transform = `rotate(${i * 30}deg)`;
+            // عكس دوران النص ليظهر بشكل مستقيم
+            const span = document.createElement('span');
+            span.innerText = i;
+            span.style.display = 'inline-block';
+            span.style.transform = `rotate(-${i * 30}deg)`;
+            
+            num.innerHTML = '';
+            num.appendChild(span);
+            clockFace.appendChild(num);
+        }
+
+        // دالة نطق النص (عربي)
+        function speak(text) {
+            if (synth.speaking) {
+                synth.cancel();
+            }
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ar-SA';
+            utterance.rate = 0.9;
+            synth.speak(utterance);
+        }
+
+        // دالة توليد وقت جديد
+        function newRound() {
+            // توليد وقت عشوائي (دقائق مضاعفات 15 للسهولة في البداية)
+            // إذا زاد المستوى تصبح الدقائق أصعب
+            currentHour = Math.floor(Math.random() * 12) + 1;
+            
+            let minuteStep = level === 1 ? 30 : (level === 2 ? 15 : 5);
+            let randomStep = Math.floor(Math.random() * (60 / minuteStep));
+            currentMinute = randomStep * minuteStep;
+
+            updateClockHands();
+            generateOptions();
+            document.getElementById('feedback').innerText = "ما هو الوقت؟";
+            document.getElementById('feedback').style.color = "#2D3436";
+        }
+
+        // تحديث عقارب الساعة
+        function updateClockHands() {
+            const hourDeg = (currentHour * 30) + (currentMinute * 0.5); // حركة الساعات تعتمد على الدقائق أيضاً
+            const minDeg = currentMinute * 6;
+
+            document.getElementById('hourHand').style.transform = `translateX(-50%) rotate(${hourDeg}deg)`;
+            document.getElementById('minHand').style.transform = `translateX(-50%) rotate(${minDeg}deg)`;
+        }
+
+        // تنسيق الوقت كنص (مثال: 04:30)
+        function formatTime(h, m) {
+            return `${h}:${m.toString().padStart(2, '0')}`;
+        }
+
+        // توليد الخيارات
+        function generateOptions() {
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+
+            let correctAnswer = formatTime(currentHour, currentMinute);
+            let options = [correctAnswer];
+
+            // توليد 3 إجابات خاطئة
+            while (options.length < 4) {
+                let h = Math.floor(Math.random() * 12) + 1;
+                let m = currentMinute === 0 ? 30 : 0; // تغيير بسيط للدقائق
+                if(Math.random() > 0.5) m = Math.floor(Math.random() * 12) * 5;
+                
+                let wrongAnswer = formatTime(h, m);
+                if (!options.includes(wrongAnswer)) {
+                    options.push(wrongAnswer);
+                }
+            }
+
+            // خلط الخيارات
+            options.sort(() => Math.random() - 0.5);
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(btn, opt, correctAnswer);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // التحقق من الإجابة
+        function checkAnswer(btn, selected, correct) {
+            if (selected === correct) {
+                btn.classList.add('correct');
+                score += 10;
+                document.getElementById('score').innerText = score;
+                document.getElementById('feedback').innerText = "أحسنت! إجابة رائعة";
+                document.getElementById('feedback').style.color = "#00b894";
+                
+                speak("ممتاز! إجابة صحيحة");
+                fireConfetti();
+
+                if (score > 50) level = 2;
+                if (score > 100) level = 3;
+                document.getElementById('level').innerText = level;
+
+                setTimeout(newRound, 2000);
+            } else {
+                btn.classList.add('wrong');
+                document.getElementById('feedback').innerText = "حاول مرة أخرى!";
+                document.getElementById('feedback').style.color = "#d63031";
+                speak("حاول مرة أخرى");
+            }
+        }
+
+        // --- Confetti Effect (مؤثرات بصرية بسيطة) ---
+        const canvas = document.getElementById("confetti");
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let confettiParticles = [];
+
+        function fireConfetti() {
+            for (let i = 0; i < 100; i++) {
+                confettiParticles.push({
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight / 2,
+                    w: Math.random() * 10 + 5,
+                    h: Math.random() * 10 + 5,
+                    vx: (Math.random() - 0.5) * 20,
+                    vy: (Math.random() - 0.5) * 20,
+                    color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                    life: 100
+                });
+            }
+        }
+
+        function drawConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiParticles.forEach((p, index) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.w, p.h);
+                if (p.life <= 0) confettiParticles.splice(index, 1);
+            });
+            requestAnimationFrame(drawConfetti);
+        }
+        drawConfetti();
+
+        // بدء اللعبة
+        newRound();
+        
+        // تعديل حجم الكانفاس عند تغيير حجم الشاشة
+        window.onresize = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        };
+
+    </script>
+</body>
+</html>
